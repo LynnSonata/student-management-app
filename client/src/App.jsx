@@ -7,16 +7,16 @@ function App() {
   const [password, setPassword] = useState('');
   const [status, setStatus] = useState('');
   const [token, setToken] = useState(localStorage.getItem('token') || null);
+  
+  const [userRole, setUserRole] = useState(localStorage.getItem('userRole') || null);
 
   const [students, setStudents] = useState([]);
   const [formData, setFormData] = useState({ firstName: '', lastName: '', program: '', grade: '' });
   const [editingId, setEditingId] = useState(null); 
 
-  // NASA Data state
   const [nasa, setNasa] = useState(null);
   const [apiError, setApiError] = useState('');
 
-  // Fetch NASA data on load
   useEffect(() => {
     const fetchNasa = async () => {
       try {
@@ -29,7 +29,6 @@ function App() {
     fetchNasa();
   }, []);
 
-  // Fetch students on token change
   useEffect(() => {
     if (token) fetchStudents();
   }, [token]);
@@ -46,8 +45,13 @@ function App() {
   const handleLogin = async () => {
     try {
       const response = await axios.post('http://localhost:5000/api/auth/login', { email, password });
+      
       localStorage.setItem('token', response.data.token);
+      localStorage.setItem('userRole', response.data.user.role);
+      
       setToken(response.data.token); 
+      setUserRole(response.data.user.role);
+      
       setStatus('Login successful!');
     } catch (err) {
       setStatus('Login failed: ' + (err.response?.data?.error || 'Server error'));
@@ -56,7 +60,9 @@ function App() {
 
   const handleLogout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('userRole'); 
     setToken(null);
+    setUserRole(null);
     setStudents([]);
     setStatus('Logged out successfully.');
   };
@@ -111,7 +117,6 @@ function App() {
       <h1>Student Management System</h1>
       {status && <p style={{ color: 'blue' }}>{status}</p>}
 
-      {/* API Widget */}
       <div style={{ background: '#f4f4f4', padding: '15px', marginBottom: '20px', borderRadius: '8px' }}>
         <h3>🚀 NASA Astronomy Picture of the Day</h3>
         {apiError && <p style={{ color: 'red' }}>{apiError}</p>}
@@ -136,21 +141,31 @@ function App() {
           <button onClick={handleLogout} style={{ marginBottom: '20px' }}>Logout</button>
           
           <h2>Manage Students</h2>
-          <form onSubmit={handleSaveStudent}>
-            <input required placeholder="First Name" value={formData.firstName} onChange={(e) => setFormData({...formData, firstName: e.target.value})} />
-            <input required placeholder="Last Name" value={formData.lastName} onChange={(e) => setFormData({...formData, lastName: e.target.value})} />
-            <input required placeholder="Program" value={formData.program} onChange={(e) => setFormData({...formData, program: e.target.value})} />
-            <input required placeholder="Grade" value={formData.grade} onChange={(e) => setFormData({...formData, grade: e.target.value})} />
-            <button type="submit">{editingId ? 'Update' : 'Save'}</button>
-          </form>
+          
+          {userRole === 'admin' ? (
+            <form onSubmit={handleSaveStudent}>
+              <input required placeholder="First Name" value={formData.firstName} onChange={(e) => setFormData({...formData, firstName: e.target.value})} />
+              <input required placeholder="Last Name" value={formData.lastName} onChange={(e) => setFormData({...formData, lastName: e.target.value})} />
+              <input required placeholder="Program" value={formData.program} onChange={(e) => setFormData({...formData, program: e.target.value})} />
+              <input required placeholder="Grade" value={formData.grade} onChange={(e) => setFormData({...formData, grade: e.target.value})} />
+              <button type="submit">{editingId ? 'Update' : 'Save'}</button>
+            </form>
+          ) : (
+            <p style={{ fontStyle: 'italic', color: 'gray' }}>You are viewing in read-only mode.</p>
+          )}
 
           <h3>Enrolled Students</h3>
           <ul>
             {students.map((student) => (
-              <li key={student._id}>
+              <li key={student._id} style={{ marginBottom: '10px' }}>
                 {student.firstName} {student.lastName} - {student.program}
-                <button onClick={() => setEditingId(student._id)}>Edit</button>
-                <button onClick={() => handleDelete(student._id)}>Delete</button>
+                
+                {userRole === 'admin' && (
+                  <>
+                    <button onClick={() => setEditingId(student._id)} style={{ marginLeft: '10px' }}>Edit</button>
+                    <button onClick={() => handleDelete(student._id)} style={{ marginLeft: '5px', color: 'red' }}>Delete</button>
+                  </>
+                )}
               </li>
             ))}
           </ul>
