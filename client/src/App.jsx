@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import './App.css';
 
+const API_BASE_URL = 'https://student-app-backend-yicp.onrender.com';
+
 function App() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -20,7 +22,7 @@ function App() {
   useEffect(() => {
     const fetchNasa = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/nasa');
+        const response = await axios.get(`${API_BASE_URL}/api/nasa`);
         setNasa(response.data);
       } catch (err) {
         setApiError('Failed to load external API data.');
@@ -35,7 +37,7 @@ function App() {
 
   const handleRegister = async () => {
     try {
-      await axios.post('http://localhost:5000/api/auth/register', { email, password });
+      await axios.post(`${API_BASE_URL}/api/auth/register`, { email, password });
       setStatus('Registration successful! You can now log in.');
     } catch (err) {
       setStatus('Registration failed: ' + (err.response?.data?.error || 'Server error'));
@@ -44,7 +46,7 @@ function App() {
 
   const handleLogin = async () => {
     try {
-      const response = await axios.post('http://localhost:5000/api/auth/login', { email, password });
+      const response = await axios.post(`${API_BASE_URL}/api/auth/login`, { email, password });
       
       localStorage.setItem('token', response.data.token);
       localStorage.setItem('userRole', response.data.user.role);
@@ -69,7 +71,7 @@ function App() {
 
   const fetchStudents = async () => {
     try {
-      const response = await axios.get('http://localhost:5000/api/students', {
+      const response = await axios.get(`${API_BASE_URL}/api/students`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setStudents(response.data);
@@ -82,12 +84,12 @@ function App() {
     e.preventDefault();
     try {
       if (editingId) {
-        await axios.put(`http://localhost:5000/api/students/${editingId}`, formData, {
+        await axios.put(`${API_BASE_URL}/api/students/${editingId}`, formData, {
           headers: { Authorization: `Bearer ${token}` }
         });
         setStatus('Student updated!');
       } else {
-        await axios.post('http://localhost:5000/api/students', formData, {
+        await axios.post(`${API_BASE_URL}/api/students`, formData, {
           headers: { Authorization: `Bearer ${token}` }
         });
         setStatus('Student saved!');
@@ -102,7 +104,7 @@ function App() {
 
   const handleDelete = async (id) => {
     try {
-      await axios.delete(`http://localhost:5000/api/students/${id}`, {
+      await axios.delete(`${API_BASE_URL}/api/students/${id}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setStatus('Student deleted!');
